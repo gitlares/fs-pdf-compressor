@@ -2,6 +2,7 @@
 """Check document geometry and embedded colour profiles before accepting output."""
 
 from hashlib import sha256
+from math import isclose, isfinite
 
 from pypdf import PdfWriter
 from pypdf.generic import ArrayObject, DictionaryObject, IndirectObject, StreamObject
@@ -145,15 +146,45 @@ def restore_missing_profile(input_path, output_path, source, source_profile):
     return True
 
 
-def _page_geometry(reader):
-    return [
-        (tuple(page.mediabox), tuple(page.cropbox), page.rotation, page.user_unit)
-        for page in reader.pages
-    ]
+# Ghostscript can round page-box coordinates when rewriting a PDF.
+_PAGE_BOX_TOLERANCE_PT = 0.01
 
 
-def same_page_geometry(source, output):
-    return _page_geometry(source) == _page_geometry(output)
+def same_page_geometry(source, output, *, tolerance_pt=0):
+    if len(source.pages) != len(output.pages):
+        return False
+
+    for before, after in zip(source.pages, output.pages):
+        if before.rotation != after.rotation or before.user_unit != after.user_unit:
+            return False
+        user_unit = float(before.user_unit)
+        if not isfinite(user_unit) or user_unit <= 0:
+            return False
+        tolerance = tolerance_pt / user_unit
+        for before_box, after_box in (
+            (before.mediabox, after.mediabox), (before.cropbox, after.cropbox)
+        ):
+            if not all(
+                isclose(a, b, rel_tol=0, abs_tol=tolerance)
+                for a, b in zip(before_box, after_box)
+            ):
+                return False
+    return True
+
+
+def restore_rounded_page_boxes(source, output, output_path, repaired_path):
+    """Restore the source boxes after confirming only small rounding differences."""
+    if not same_page_geometry(source, output, tolerance_pt=_PAGE_BOX_TOLERANCE_PT):
+        return False
+
+    writer = PdfWriter(output_path, incremental=True)
+    for original, compressed, repaired in zip(source.pages, output.pages, writer.pages, strict=True):
+        if original.mediabox != compressed.mediabox:
+            repaired.mediabox = original.mediabox
+        if original.cropbox != compressed.cropbox:
+            repaired.cropbox = original.cropbox
+    writer.write(repaired_path)
+    return True
 
 
 def same_page_text(source, output):

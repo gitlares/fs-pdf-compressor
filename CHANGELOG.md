@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.18
+
+- Preserve exact PDF page dimensions when Ghostscript rounds the page boxes
+  during compression. Thanks to [@PabloMuralles](https://github.com/PabloMuralles)
+  for the detailed [report and examples](https://github.com/gitlares/fs-pdf-compressor/issues/20).
+
 ## 1.0.17 — 2026-11-13
 
 - Detect malformed embedded colour profiles, page geometry changes, and altered selectable

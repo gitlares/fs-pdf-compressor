@@ -20,6 +20,7 @@ from fs_pdf_compressor.pdf_validation import (
     has_invalid_icc,
     identify_missing_profile,
     restore_missing_profile,
+    restore_rounded_page_boxes,
     same_page_geometry,
     same_page_text,
 )
@@ -400,7 +401,16 @@ def _compress_locked(original_path, pdf_settings, keep_original):
             if has_invalid_icc(output_pdf):
                 raise PdfFidelityError("invalid colour profile after repair")
         if not same_page_geometry(source_pdf, output_pdf):
-            raise PdfFidelityError("page geometry changed")
+            with tempfile.TemporaryDirectory(
+                prefix=".fs-pdf-repair-", dir=Path(temp_path).parent
+            ) as repair_dir:
+                repaired = Path(repair_dir) / "repaired.pdf"
+                if not restore_rounded_page_boxes(source_pdf, output_pdf, temp_path, repaired):
+                    raise PdfFidelityError("page geometry changed")
+                output_pdf = PdfReader(repaired)
+                if not same_page_geometry(source_pdf, output_pdf) or has_invalid_icc(output_pdf):
+                    raise PdfFidelityError("invalid output after page geometry repair")
+                os.replace(repaired, temp_path)
 
         if not same_page_text(source_pdf, output_pdf):
             raise PdfFidelityError("selectable text changed")

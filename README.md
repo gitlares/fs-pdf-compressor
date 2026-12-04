@@ -15,7 +15,7 @@
   ·
   <a href="CONTRIBUTING.md">Contribute</a>
   ·
-  <a href="https://www.paypal.com/donate/?hosted_button_id=7RDCBR3QXXEMJ">♥ Support</a>
+  <a href="#support-the-project">♥ Support</a>
   ·
   <a href="PRIVACY.md">Privacy</a>
 </p>
@@ -183,9 +183,11 @@ the app is useful to you, starring and sharing the repository also helps.
 
 ## Support the project
 
-If FS PDF Compressor saves you time, you can support its continued development
-with an optional [PayPal donation](https://www.paypal.com/donate/?hosted_button_id=7RDCBR3QXXEMJ).
-The app remains free and open source for everyone.
+FS PDF Compressor is free and open source. If it saves you time, an optional
+[PayPal donation](https://www.paypal.com/donate/?hosted_button_id=7RDCBR3QXXEMJ)
+helps cover the cost of keeping macOS releases signed and notarized. If donations
+cover the cost of Windows code signing, I’ll use them to sign future Windows
+installers.
 
 ## Privacy
 
